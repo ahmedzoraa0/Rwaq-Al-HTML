@@ -40,7 +40,7 @@ jobs:
       - name: Save APK and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.package.outputs.name }}-${{ github.run_number }}
+          name: ${{ steps.package.outputs.name }}
           path: |
             dist/*.apk
             dist/*.sha256

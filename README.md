@@ -4,7 +4,7 @@
 
 [![Android](https://github.com/ahmedzoraa0/Rwaq-Al-HTML/actions/workflows/android.yml/badge.svg)](https://github.com/ahmedzoraa0/Rwaq-Al-HTML/actions/workflows/android.yml)
 
-رقم الإصدار الظاهر هو **1.0.0**. رقم البناء الداخلي `versionCode=3` يسمح بتحديث نسخة رواق السابقة الموقّعة بالمفتاح نفسه.
+رقم الإصدار **1.0.0** ورقم البناء الداخلي **1**.
 
 ## تجربة التطبيق
 
