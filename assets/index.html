@@ -1,0 +1,13 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';img-src 'self' data:;base-uri 'none';form-action 'none';frame-src 'none'">
+<link rel="stylesheet" href="style.css"><title>رواق الـHTML</title></head>
+<body><main class="inside">
+<header class="bar"><div class="flex logo"><svg viewBox="0 0 60 62" class="brand"><rect x="6" y="9" width="42" height="50" rx="7" transform="rotate(-13 27 34)" fill="#52b6a4"/><path fill="#f5bd60" d="M16 3h21l15 15v29q0 6-6 6H16q-6 0-6-6V9q0-6 6-6"/><path fill="#ffebbb" d="M37 3v10q0 5 5 5h10"/><path stroke="#10202a" stroke-width="3.5" d="M24 28l-7 6 7 6M39 28l7 6-7 6M34 25l-5 18"/></svg><h1>رواق الـ<bdi>HTML</bdi></h1></div>
+<div class="tools flex"><button class="tag" id="status" onclick="server()"></button><button aria-label="الإعدادات" class="icon" onclick="settings()" data-i="settings"></button></div></header>
+<div id="controls" hidden>
+<div class="search"><label class="field flex grow"><span data-i="search"></span><input type="search" id="q" oninput="render()" placeholder="ابحث عن صفحة أو مجلد" aria-label="ابحث عن صفحة أو مجلد"></label><button class="icon box" onclick="folders()" aria-label="المجلدات والتصنيفات" id="folder" data-i="folder"></button><button class="icon box add" aria-label="إضافة" onclick="add()" data-i="plus"></button></div>
+<div id="tabs" class="tabs"></div></div>
+<div id="progress" hidden></div><div id="warn"></div><div id="content"></div></main>
+<div id="shade" hidden><section id="sheet" role="dialog" aria-modal="true" class="sheet"></section></div>
+<div class="toast" id="toast" hidden role="status"></div><script src="app.js"></script></body></html>
