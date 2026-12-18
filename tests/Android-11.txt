@@ -1,4 +1,4 @@
-Riwaq 2.0.0 APK SHA-256 b86258d3f5576e6a2ad7201a01112b76145e5207d6863c877669471e9af3b7bc
+Historical emulator run before version renumbering. Tested APK SHA-256 b86258d3f5576e6a2ad7201a01112b76145e5207d6863c877669471e9af3b7bc
 ZIP 3 pages
 title=تجربة الألوان ico=96b3b389225809fd2da3ab49 missing=[] broken=["Sample\/missing.png"]
 GET=true
