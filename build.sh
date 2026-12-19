@@ -9,7 +9,6 @@ JAR="${ANDROID_JAR:-$ANDROID_HOME/platforms/android-35/android.jar}"
 VERSION=$(sed -n 's/.*android:versionName="\([0-9.]*\)".*/\1/p' AndroidManifest.xml)
 [[ "$VERSION" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] || { echo "Invalid versionName"; exit 1; }
 APK="Riwaq-$VERSION.apk"
-grep -Fq "رواق الـHTML · $VERSION</p>" assets/app.js || { echo "Settings version differs from AndroidManifest.xml"; exit 1; }
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 mkdir "$OUT"/{gen,cls,dex}

@@ -1,19 +1,16 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.localpages.shelf" android:versionCode="1" android:versionName="1.0.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.localpages.shelf" android:versionCode="3" android:versionName="1.0.0">
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
- <uses-permission android:name="android.permission.INTERNET"/>
- <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
- <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
- <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
  <queries>
-  <intent><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="http"/></intent>
-  <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
+  <intent><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https"/></intent>
+  <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="content" android:mimeType="text/html"/></intent>
+  <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="content" android:mimeType="application/xhtml+xml"/></intent>
  </queries>
- <application android:name=".Shelf" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:allowBackup="false" android:supportsRtl="true" android:usesCleartextTraffic="false" android:theme="@style/AppTheme" android:enableOnBackInvokedCallback="false">
-  <activity android:name=".Main" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|uiMode|smallestScreenSize" android:windowSoftInputMode="adjustResize">
+ <application android:name=".Shelf" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:allowBackup="false" android:supportsRtl="true" android:theme="@style/AppTheme" android:enableOnBackInvokedCallback="false">
+  <activity android:name=".Main" android:exported="true" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
-  <activity android:name=".Viewer" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode|smallestScreenSize" android:windowSoftInputMode="adjustResize"/>
+  <activity android:name=".Editor" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|uiMode|smallestScreenSize" android:windowSoftInputMode="adjustResize"/>
   <activity android:name=".Launch" android:exported="true" android:theme="@android:style/Theme.NoDisplay"/>
-  <service android:name=".LocalService" android:exported="false" android:foregroundServiceType="dataSync"/>
+  <provider android:name=".ArchiveProvider" android:authorities="com.localpages.shelf.archive" android:grantUriPermissions="true" android:exported="false"/>
  </application>
 </manifest>

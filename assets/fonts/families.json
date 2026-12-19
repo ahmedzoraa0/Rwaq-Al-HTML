@@ -1,0 +1,149 @@
+[
+  {
+    "name": "Almarai",
+    "file": "Almarai-Light.woff2",
+    "weight": "300",
+    "italic": false,
+    "license": "almarai-OFL.txt"
+  },
+  {
+    "name": "Almarai",
+    "file": "Almarai-Regular.woff2",
+    "weight": "400",
+    "italic": false,
+    "license": "almarai-OFL.txt"
+  },
+  {
+    "name": "Almarai",
+    "file": "Almarai-Bold.woff2",
+    "weight": "700",
+    "italic": false,
+    "license": "almarai-OFL.txt"
+  },
+  {
+    "name": "Almarai",
+    "file": "Almarai-ExtraBold.woff2",
+    "weight": "800",
+    "italic": false,
+    "license": "almarai-OFL.txt"
+  },
+  {
+    "name": "Amiri",
+    "file": "Amiri-Regular.woff2",
+    "weight": "400",
+    "italic": false,
+    "license": "amiri-OFL.txt"
+  },
+  {
+    "name": "Amiri",
+    "file": "Amiri-Italic.woff2",
+    "weight": "400",
+    "italic": true,
+    "license": "amiri-OFL.txt"
+  },
+  {
+    "name": "Amiri",
+    "file": "Amiri-Bold.woff2",
+    "weight": "700",
+    "italic": false,
+    "license": "amiri-OFL.txt"
+  },
+  {
+    "name": "Amiri",
+    "file": "Amiri-BoldItalic.woff2",
+    "weight": "700",
+    "italic": true,
+    "license": "amiri-OFL.txt"
+  },
+  {
+    "name": "Cairo",
+    "file": "Cairo.woff2",
+    "weight": "200 1000",
+    "italic": false,
+    "license": "cairo-OFL.txt"
+  },
+  {
+    "name": "El Messiri",
+    "file": "ElMessiri.woff2",
+    "weight": "400 700",
+    "italic": false,
+    "license": "elmessiri-OFL.txt"
+  },
+  {
+    "name": "Noto Kufi Arabic",
+    "file": "NotoKufiArabic.woff2",
+    "weight": "100 900",
+    "italic": false,
+    "license": "notokufiarabic-OFL.txt"
+  },
+  {
+    "name": "Noto Naskh Arabic",
+    "file": "NotoNaskhArabic.woff2",
+    "weight": "400 700",
+    "italic": false,
+    "license": "notonaskharabic-OFL.txt"
+  },
+  {
+    "name": "Noto Sans Arabic",
+    "file": "NotoSansArabic.woff2",
+    "weight": "100 900",
+    "italic": false,
+    "license": "notosansarabic-OFL.txt"
+  },
+  {
+    "name": "Readex Pro",
+    "file": "ReadexPro.woff2",
+    "weight": "160 700",
+    "italic": false,
+    "license": "readexpro-OFL.txt"
+  },
+  {
+    "name": "Tajawal",
+    "file": "Tajawal-ExtraLight.woff2",
+    "weight": "275",
+    "italic": false,
+    "license": "tajawal-OFL.txt"
+  },
+  {
+    "name": "Tajawal",
+    "file": "Tajawal-Light.woff2",
+    "weight": "300",
+    "italic": false,
+    "license": "tajawal-OFL.txt"
+  },
+  {
+    "name": "Tajawal",
+    "file": "Tajawal-Regular.woff2",
+    "weight": "400",
+    "italic": false,
+    "license": "tajawal-OFL.txt"
+  },
+  {
+    "name": "Tajawal",
+    "file": "Tajawal-Medium.woff2",
+    "weight": "500",
+    "italic": false,
+    "license": "tajawal-OFL.txt"
+  },
+  {
+    "name": "Tajawal",
+    "file": "Tajawal-Bold.woff2",
+    "weight": "700",
+    "italic": false,
+    "license": "tajawal-OFL.txt"
+  },
+  {
+    "name": "Tajawal",
+    "file": "Tajawal-ExtraBold.woff2",
+    "weight": "800",
+    "italic": false,
+    "license": "tajawal-OFL.txt"
+  },
+  {
+    "name": "Tajawal",
+    "file": "Tajawal-Black.woff2",
+    "weight": "900",
+    "italic": false,
+    "license": "tajawal-OFL.txt"
+  }
+]

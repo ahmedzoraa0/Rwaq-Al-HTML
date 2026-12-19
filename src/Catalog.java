@@ -5,7 +5,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
-import android.webkit.MimeTypeMap;
+
 import org.json.*;
 import java.io.*;
 import java.util.*;
@@ -22,21 +22,10 @@ final class Catalog {
   try(InputStream s=in;ByteArrayOutputStream o=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while(o.size()<max&&(n=s.read(b,0,Math.min(max-o.size(),8192)))>0)o.write(b,0,n);return o.toString("UTF-8");}
  }
  static String ext(String s){return s.substring(s.lastIndexOf('.')+1).toLowerCase(Locale.ROOT);}
- static String type(String path){
-  String ext=ext(path);
-  switch(ext){
-   case "html":case "htm":return "text/html";case "xhtml":return "application/xhtml+xml";
-   case "js":case "mjs":return "text/javascript";case "css":return "text/css";case "svg":return "image/svg+xml";
-   case "json":case "map":return "application/json";case "wasm":return "application/wasm";case "webmanifest":return "application/manifest+json";
-   case "woff":case "woff2":case "ttf":case "otf":return "font/"+ext;case "avif":return "image/avif";case "webp":return "image/webp";
-   case "md":case "txt":return "text/plain";case "csv":return "text/csv";case "opus":return "audio/ogg";
-   default:String s=MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);return s==null?"application/octet-stream":s;
-  }
- }
  static String dir(String s){int i=s.lastIndexOf('/');return i<0?"":s.substring(0,i);}
  static String name(String s){return s.substring(s.lastIndexOf('/')+1);}
  static String relative(String from,String ref){
-  ref=ref.trim().split("[?#]",2)[0];
+  ref=ref.replace((char)92,'/').trim().split("[?#]",2)[0];
   if(ref.isEmpty()||ref.startsWith("//")||ref.contains(":")||ref.contains("\\"))return null;
   String s=(ref.startsWith("/")||dir(from).isEmpty()?"":dir(from)+"/")+Uri.decode(ref);
   LinkedList<String> parts=new LinkedList<>();
@@ -45,18 +34,19 @@ final class Catalog {
  }
  static class Doc {
   final String path,root,id;final long size,modified;final Uri uri;final File file;
-  String title="",favicon="";
+  String title="",favicon="";byte[] embedded;
   Doc(String r,String p,Uri u,File f,long s,long m){root=r;path=p;id=id(r+"/"+p);uri=u;file=f;size=s;modified=m;}
   InputStream open()throws IOException{InputStream in=file!=null?new FileInputStream(file):Shelf.app.getContentResolver().openInputStream(uri);if(in==null)throw new FileNotFoundException();return in;}
   boolean html(){String e=ext(path);return e.equals("html")||e.equals("htm")||e.equals("xhtml");}
   JSONObject json()throws Exception{return new JSONObject().put("id",id).put("root",root).put("path",path).put("title",title).put("size",size).put("date",modified).put("ico",favicon);}
  }
  static final Pattern TITLE=Pattern.compile("(?is)<title\\b[^>]*>(.{1,512}?)</title\\s*>");
- static final Pattern LINK=Pattern.compile("(?is)<link\\b[^>]{1,2048}>");
+ static final Pattern LINK=Pattern.compile("(?is)<link\\b[^>]{1,60000}>");
  static final Pattern ICON=Pattern.compile("(?i)\\brel\\s*=\\s*['\"]?[^>]*?\\bicon\\b");
  static final Pattern HREF=Pattern.compile("(?i)\\bhref\\s*=\\s*['\"]?([^'\"\\s>]+)");
- static final Pattern RESOURCE=Pattern.compile("(?is)<(?:img|script|audio|video|source|link|iframe)\\b[^>]{0,2048}?\\s(?:src|href)\\s*=\\s*['\"]?([^\\s'\"<>]+)|url\\(\\s*['\"]?([^'\")\\s]+)");
+ static final Pattern RESOURCE=Pattern.compile("(?is)(?:<(?:img|script|audio|video|source|link|iframe)\\b[^>]{0,2048}?\\s(?:src|href)\\s*=\\s*|url\\(\\s*)(?:\"([^\"]+)\"|'([^']+)'|([^\\s'\"<>)]+))");
  final Map<String,Doc> files=new LinkedHashMap<>(),byId=new HashMap<>();
+ final Resources.Index paths=new Resources.Index(files);
  final ArrayList<Doc> pages=new ArrayList<>();
  final JSONArray warnings=new JSONArray(),roots=new JSONArray();
  final HashMap<String,String> labels=new HashMap<>();
@@ -64,31 +54,41 @@ final class Catalog {
  int count;
  boolean limit;
  Catalog(){}
- void add(Doc d){files.put(d.root+"/"+d.path,d);byId.put(d.id,d);if(d.html())pages.add(d);}
+ void add(Doc d){files.put(d.root+"/"+d.path,d);byId.put(d.id,d);paths.add(d);if(d.html())pages.add(d);}
  void scan(JSONArray list,Catalog old)throws Exception{
   for(int i=0;i<list.length();i++){
    JSONObject r=list.getJSONObject(i);String k=r.getString("id"),label=r.getString("label");
    if(i==0)primary=k;
    roots.put(new JSONObject().put("id",k).put("label",label).put("zip",r.has("zip")));labels.put(k,label);
    count=0;limit=false;
-   try{if(r.has("zip"))walk(k,null,new File(Shelf.app.getFilesDir(),"imports/"+k),"",0);
+   try{if(r.has("single")){
+     Uri source=Uri.parse(r.getString("uri"));
+     try(Cursor c=Shelf.app.getContentResolver().query(source,new String[]{Document.COLUMN_DISPLAY_NAME,Document.COLUMN_SIZE},null,null,null)){
+      if(c==null||!c.moveToFirst())throw new FileNotFoundException();
+      add(new Doc(k,c.getString(0),source,null,c.isNull(1)?-1:c.getLong(1),0));
+     }
+    }else if(r.has("zip"))walk(k,null,new File(Shelf.app.getFilesDir(),"imports/"+k),"",0);
     else {Uri u=Uri.parse(r.getString("uri"));walk(k,DocumentsContract.buildDocumentUriUsingTree(u,DocumentsContract.getTreeDocumentId(u)),null,"",0);}
    }catch(Exception e){warnings.put("تعذرت قراءة "+label+"، أعد اختيار المجلد.");}
    if(limit)warnings.put("بعض عناصر "+label+" لم تُفحص. الحد ٥٠ ألف عنصر أو ٤٠ مستوى لكل مجلد رئيسي.");
   }
   for(Doc d:pages){
    Doc before=old.byId.get(d.id);
-   if(before!=null&&d.modified>0&&before.modified==d.modified&&before.size==d.size){d.title=before.title;d.favicon=before.favicon;continue;}
+   if(before!=null&&d.modified>0&&before.modified==d.modified&&before.size==d.size){d.title=before.title;d.favicon=before.favicon;d.embedded=before.embedded;continue;}
    try{
     String head=str(d.open(),65536);
     Matcher t=TITLE.matcher(head);
     if(t.find())d.title=android.text.Html.fromHtml(t.group(1).replace("<","&lt;"),0).toString().trim().replaceAll("\\s+"," ");
-    Matcher l=LINK.matcher(head);while(l.find()){String tag=l.group();Matcher h=HREF.matcher(tag);if(ICON.matcher(tag).find()&&h.find()){String f=relative(d.path,h.group(1));if(f!=null&&icon(d,f))break;}}
-    if(d.favicon.isEmpty()&&!icon(d,relative(d.path,"favicon.ico")))icon(d,"favicon.ico");
+    Matcher l=LINK.matcher(head);while(l.find()){String tag=l.group();Matcher h=HREF.matcher(tag);if(ICON.matcher(tag).find()&&h.find()){String href=h.group(1);
+     if(href.startsWith("data:image/")&&href.contains(";base64,")){
+      try{d.embedded=android.util.Base64.decode(href.substring(href.indexOf(',')+1),0);break;}catch(Exception ignore){}
+     }
+     String f=relative(d.path,href);if(f!=null&&icon(d,f))break;}}
+    if(d.embedded==null&&d.favicon.isEmpty()&&!icon(d,relative(d.path,"favicon.ico")))icon(d,"favicon.ico");
    }catch(Exception e){if(warnings.length()<8)warnings.put("تعذرت قراءة عنوان "+d.path);}
   }
  }
- boolean icon(Doc d,String p){Doc f=files.get(d.root+"/"+p);if(f==null||f.size>524288||!ext(p).matches("png|jpe?g|ico|webp|gif|svg|avif"))return false;d.favicon=f.id;return true;}
+ boolean icon(Doc d,String p){Doc f=paths.resolve(d.root,p,d.path);if(f==null||f.size>524288||!ext(p).matches("png|jpe?g|ico|webp|gif|svg|avif"))return false;d.favicon=f.id;return true;}
  void walk(String root,Uri u,File local,String prefix,int depth)throws Exception{
   if(depth>40||count>=50000){limit=true;return;}
   if(local!=null){File[] ls=local.listFiles();if(ls==null)throw new IOException();for(File f:ls){
@@ -108,14 +108,45 @@ final class Catalog {
   }
   for(Doc d:dirs){if(count>=50000){limit=true;break;}try{walk(root,d.uri,null,d.path+"/",depth+1);}catch(Exception e){if(warnings.length()<8)warnings.put("تعذر فتح "+d.path);}}
  }
+ static final Pattern FAMILY=Pattern.compile("(?i)font-family\\s*:\\s*([^;{}<>]{1,256})");
+ static final Pattern DECLARED=Pattern.compile("(?is)@font-face\\s*\\{[^}]{0,4096}?font-family\\s*:\\s*([^;}]{1,128})");
+ static final Pattern GOOGLE=Pattern.compile("(?i)[?&]family=([^&'\"<>\\s]+)");
+ static void names(Set<String> dest,String names,boolean lower){
+  for(String name:names.split("[,|]")){
+   name=name.split("[:!]",2)[0].replace("'","").replace("\"","").trim();
+   if(dest.size()>=64||name.isEmpty()||name.length()>80||name.contains("(")||name.matches("(?i)(sans-serif|serif|system-ui|monospace|inherit|initial|cursive|fantasy|revert|unset)"))continue;
+   dest.add(lower?name.toLowerCase(Locale.ROOT):name);
+  }
+ }
+ JSONObject inspectFonts(Doc page)throws Exception{
+  LinkedHashSet<String> names=new LinkedHashSet<>(),embedded=new LinkedHashSet<>(),missing=new LinkedHashSet<>();
+  ArrayDeque<Doc> queue=new ArrayDeque<>();queue.add(page);
+  HashSet<String> visited=new HashSet<>();
+  while(!queue.isEmpty()&&visited.size()<50){
+   Doc d=queue.remove();if(!visited.add(d.id))continue;
+   String data=str(d.open(),2097152);
+   Matcher family=FAMILY.matcher(data);while(family.find())names(names,family.group(1),false);
+   Matcher css=DECLARED.matcher(data);while(css.find())names(embedded,css.group(1),true);
+   Matcher google=GOOGLE.matcher(data);while(google.find())names(names,Uri.decode(google.group(1).replace('+',' ')),false);
+   Matcher links=RESOURCE.matcher(data);
+   while(links.find()){
+    String path=relative(d.path,links.group(1)!=null?links.group(1):links.group(2)!=null?links.group(2):links.group(3));
+    if(path==null||path.isEmpty())continue;
+    Doc child=paths.resolve(d.root,path,d.path);
+    if(child!=null&&ext(path).equals("css")&&queue.size()<100)queue.add(child);
+    if(child==null&&ext(path).matches("ttf|woff2?|otf")&&missing.size()<50)missing.add(path);
+   }
+  }
+  return new JSONObject().put("names",new JSONArray(names)).put("embedded",new JSONArray(embedded)).put("missing",new JSONArray(missing));
+ }
  JSONArray check(Doc d)throws Exception{
   LinkedHashSet<String> missing=new LinkedHashSet<>();HashSet<String> seen=new HashSet<>();ArrayDeque<Doc> q=new ArrayDeque<>();q.add(d);
   while(!q.isEmpty()&&seen.size()<80&&missing.size()<100){
    Doc f=q.poll();if(!seen.add(f.id))continue;
    Matcher m=RESOURCE.matcher(str(f.open(),2*1024*1024));
    while(m.find()&&missing.size()<100){
-    String path=relative(f.path,m.group(1)==null?m.group(2):m.group(1));if(path==null||path.isEmpty())continue;
-    Doc a=files.get(f.root+"/"+path);if(a==null){if(!files.containsKey(f.root+"/"+path+"/index.html"))missing.add(path);}else if(ext(path).equals("css"))q.add(a);
+    String path=relative(f.path,m.group(1)!=null?m.group(1):m.group(2)!=null?m.group(2):m.group(3));if(path==null||path.isEmpty())continue;
+    Doc a=paths.resolve(f.root,path,f.path);if(a==null){missing.add(path);}else if(ext(path).equals("css"))q.add(a);
    }
   }
   return new JSONArray(missing);

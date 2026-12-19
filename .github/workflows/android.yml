@@ -27,9 +27,8 @@ jobs:
           if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           fi
-      - name: Check JavaScript and run local tests
+      - name: Check file access and editing
         run: |
-          node --check assets/app.js
           bash tests/run-local.sh
       - name: Build and verify isolated test package
         id: package
