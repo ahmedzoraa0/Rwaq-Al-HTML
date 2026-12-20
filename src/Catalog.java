@@ -27,7 +27,7 @@ final class Catalog {
  static String relative(String from,String ref){
   ref=ref.replace((char)92,'/').trim().split("[?#]",2)[0];
   if(ref.isEmpty()||ref.startsWith("//")||ref.contains(":")||ref.contains("\\"))return null;
-  String s=(ref.startsWith("/")||dir(from).isEmpty()?"":dir(from)+"/")+Uri.decode(ref);
+  String s=(ref.startsWith("/")||dir(from).isEmpty()?"":dir(from)+"/")+Resources.decode(ref);
   LinkedList<String> parts=new LinkedList<>();
   for(String part:s.split("/")){if(part.equals("..")){if(!parts.isEmpty())parts.removeLast();}else if(!part.equals(".")&&!part.isEmpty())parts.add(part);}
   return String.join("/",parts);
@@ -65,7 +65,10 @@ final class Catalog {
      Uri source=Uri.parse(r.getString("uri"));
      try(Cursor c=Shelf.app.getContentResolver().query(source,new String[]{Document.COLUMN_DISPLAY_NAME,Document.COLUMN_SIZE},null,null,null)){
       if(c==null||!c.moveToFirst())throw new FileNotFoundException();
-      add(new Doc(k,c.getString(0),source,null,c.isNull(1)?-1:c.getLong(1),0));
+      String display=c.getString(0);
+      if(display==null||display.trim().isEmpty())display=label;
+      if(display==null||display.trim().isEmpty())throw new FileNotFoundException();
+      add(new Doc(k,display,source,null,c.isNull(1)?-1:c.getLong(1),0));
      }
     }else if(r.has("zip"))walk(k,null,new File(Shelf.app.getFilesDir(),"imports/"+k),"",0);
     else {Uri u=Uri.parse(r.getString("uri"));walk(k,DocumentsContract.buildDocumentUriUsingTree(u,DocumentsContract.getTreeDocumentId(u)),null,"",0);}
@@ -101,7 +104,7 @@ final class Catalog {
    if(c==null)throw new IOException();
    while(c.moveToNext()){
     if(++count>50000){limit=true;break;}
-    String n=c.getString(1);if(n==null||n.contains("/")||n.equals(".")||n.equals(".."))continue;
+    String n=c.getString(1);if(n==null||n.trim().isEmpty()||n.contains("/")||n.equals(".")||n.equals(".."))continue;
     Doc d=new Doc(root,prefix+n,DocumentsContract.buildDocumentUriUsingTree(u,c.getString(0)),null,c.isNull(3)?-1:c.getLong(3),c.getLong(4));
     if(Document.MIME_TYPE_DIR.equals(c.getString(2)))dirs.add(d);else add(d);
    }
@@ -122,9 +125,10 @@ final class Catalog {
   LinkedHashSet<String> names=new LinkedHashSet<>(),embedded=new LinkedHashSet<>(),missing=new LinkedHashSet<>();
   ArrayDeque<Doc> queue=new ArrayDeque<>();queue.add(page);
   HashSet<String> visited=new HashSet<>();
-  while(!queue.isEmpty()&&visited.size()<50){
+  int budget=4*1024*1024;
+  while(!queue.isEmpty()&&visited.size()<50&&budget>0){
    Doc d=queue.remove();if(!visited.add(d.id))continue;
-   String data=str(d.open(),2097152);
+   String data=str(d.open(),Math.min(budget,512*1024));budget-=data.getBytes(StandardCharsets.UTF_8).length;
    Matcher family=FAMILY.matcher(data);while(family.find())names(names,family.group(1),false);
    Matcher css=DECLARED.matcher(data);while(css.find())names(embedded,css.group(1),true);
    Matcher google=GOOGLE.matcher(data);while(google.find())names(names,Uri.decode(google.group(1).replace('+',' ')),false);
@@ -141,12 +145,14 @@ final class Catalog {
  }
  JSONArray check(Doc d)throws Exception{
   LinkedHashSet<String> missing=new LinkedHashSet<>();HashSet<String> seen=new HashSet<>();ArrayDeque<Doc> q=new ArrayDeque<>();q.add(d);
-  while(!q.isEmpty()&&seen.size()<80&&missing.size()<100){
+  int budget=4*1024*1024;
+  while(!q.isEmpty()&&seen.size()<80&&missing.size()<100&&budget>0){
    Doc f=q.poll();if(!seen.add(f.id))continue;
-   Matcher m=RESOURCE.matcher(str(f.open(),2*1024*1024));
+   String data=str(f.open(),Math.min(budget,512*1024));budget-=data.getBytes(StandardCharsets.UTF_8).length;
+   Matcher m=RESOURCE.matcher(data);
    while(m.find()&&missing.size()<100){
     String path=relative(f.path,m.group(1)!=null?m.group(1):m.group(2)!=null?m.group(2):m.group(3));if(path==null||path.isEmpty())continue;
-    Doc a=paths.resolve(f.root,path,f.path);if(a==null){missing.add(path);}else if(ext(path).equals("css"))q.add(a);
+    Doc a=paths.resolve(f.root,path,f.path);if(a==null){missing.add(path);}else if(ext(path).equals("css")&&q.size()<100)q.add(a);
    }
   }
   return new JSONArray(missing);

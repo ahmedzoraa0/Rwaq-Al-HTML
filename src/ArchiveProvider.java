@@ -20,6 +20,11 @@ public class ArchiveProvider extends ContentProvider {
   try{
    String[] parts=uri.getPath().substring(1).split("/",2);
    String id=parts[0],path=parts[1];
+   if(id.equals("preview")&&path.matches("[a-f0-9]{24}[.]html")){
+    File preview=new File(getContext().getCacheDir(),"previews/"+path);
+    if(preview.isFile())return preview;
+    throw new FileNotFoundException();
+   }
    if(!id.matches("[a-f0-9]{24}")||!Resources.safe(path)||!Catalog.ext(path).matches("html|htm|xhtml"))throw new IOException();
    JSONArray roots=Shelf.roots();
    for(int i=0;i<roots.length();i++){

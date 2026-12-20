@@ -13,6 +13,7 @@ mkdir -p dist
   # Keep Java class names and R references unchanged. AAPT2 remaps only the app ID.
   sed -i '/name="app_name"/s@</string>@ (CI)</string>@' res/values/style.xml
   sed -i s/com.localpages.shelf.archive/com.localpages.shelf.ci.archive/ AndroidManifest.xml
+  sed -i s/com.localpages.shelf.update/com.localpages.shelf.ci.update/ AndroidManifest.xml
   export KEYSTORE="$TMP_BUILD/ci.p12"
   KS_PASS=$(openssl rand -hex 24)
   export KS_PASS

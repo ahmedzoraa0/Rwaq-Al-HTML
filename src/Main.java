@@ -27,7 +27,7 @@ public class Main extends Ui {
  boolean list;
  GridView grid;
  LinearLayout tabs,empty;
- TextView count,note;
+ TextView count,note,update;
  ImageButton toggle;
  EditText search;
  final ArrayList<Catalog.Doc> items=new ArrayList<>();
@@ -45,6 +45,8 @@ public class Main extends Ui {
   place(header,icon(R.drawable.ic_settings,"الإعدادات",muted,this::settings),44,44,0);
   ImageButton plus=icon(R.drawable.ic_plus,"إضافة ملفات",ink,this::add);plus.setBackground(box(gold,14));place(header,plus,41,41,0);
   place(page,header,-1,60,0);
+  update=button("",true,Updates::details);update.setVisibility(View.GONE);
+  place(page,update,-1,46,0);
   LinearLayout bar=layout(true);bar.setBackground(box(panel,14));
   place(bar,icon(R.drawable.ic_search,"بحث",muted,()->search.requestFocus()),38,44,0);
   search=field("ابحث بالاسم أو التصنيف…","");search.setPadding(0,0,0,0);
@@ -65,7 +67,7 @@ public class Main extends Ui {
   grid.setOnItemLongClickListener((a,v,i,id)->{menu(items.get(i));return true;});
   place(page,grid,-1,0,1);
   empty=layout(false);empty.setGravity(Gravity.CENTER);place(page,empty,-1,0,1);
-  change(search,()->{query=search.getText().toString().trim().toLowerCase(Locale.ROOT);render();});
+  change(search,()->{main.removeCallbacks(applySearch);main.postDelayed(applySearch,150);});
   render();
  }
  String token(Intent i){
@@ -73,13 +75,19 @@ public class Main extends Ui {
   return p!=null&&p.matches("[a-f0-9-]{36}")?prefs.getString("pin."+p,null):null;
  }
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);pending=token(i);}
- @Override protected void onResume(){super.onResume();refresh(false);}
+ @Override protected void onResume(){super.onResume();
+  if(changed||scanned==0||pending!=null||SystemClock.elapsedRealtime()-scanned>=60000)refresh(changed);
+  else {note.setText(library.warnings.optString(0,""));note.setVisibility(note.length()==0?View.GONE:View.VISIBLE);render();}
+  Updates.resume(this);}
+ @Override protected void onPause(){Updates.pause(this);super.onPause();}
  int generation;
+ final Runnable applySearch=()->{query=search.getText().toString().trim().toLowerCase(Locale.ROOT);render();};
+ @Override protected void onDestroy(){main.removeCallbacks(applySearch);super.onDestroy();}
  void refresh(boolean full){
   int seq=++generation;
   if(full){icons.evictAll();note.setText("جارٍ تحديث الملفات…");note.setVisibility(View.VISIBLE);}
   work(()->{
-   scan(full);main.post(()->{
+   changed=false;try{scan(full);}catch(Exception e){scanned=0;throw e;}main.post(()->{
     if(seq!=generation||isDestroyed())return;
     note.setText(library.warnings.optString(0,""));note.setVisibility(note.length()==0?View.GONE:View.VISIBLE);
     render();
@@ -148,7 +156,7 @@ public class Main extends Ui {
    byte[] b=d.embedded;
    if(b==null){
     Catalog.Doc f=library.byId.get(d.favicon);if(f==null)return null;
-    b=CodeFile.read(f.open());
+    b=CodeFile.read(f.open(),524288);
    }
    BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
    BitmapFactory.decodeByteArray(b,0,b.length,o);
@@ -162,7 +170,8 @@ public class Main extends Ui {
   String key=d.id+"-"+d.modified+info(d).optString("icon");v.setTag(key);
   if(d.embedded==null&&d.favicon.isEmpty())return;
   Consumer<Bitmap> apply=b->{if(b!=null&&key.equals(v.getTag())){v.clearColorFilter();v.setBackground(null);v.setPadding(0,0,0,0);v.setImageBitmap(b);}};
-  Bitmap b=icons.get(key);if(b!=null)apply.accept(b);else io.execute(()->{
+  Bitmap b=icons.get(key);if(b!=null)apply.accept(b);else images.execute(()->{
+   if(isDestroyed())return;
    Bitmap a=bitmap(d);if(a!=null){icons.put(key,a);main.post(()->apply.accept(a));}
   });
  }
@@ -263,7 +272,7 @@ public class Main extends Ui {
  void pin(Catalog.Doc d){
   ShortcutManager sm=getSystemService(ShortcutManager.class);
   if(sm==null||!sm.isRequestPinShortcutSupported()){toast("واجهة الهاتف لا تدعم تثبيت الاختصارات.");return;}
-  io.execute(()->{
+  images.execute(()->{
    Bitmap b=bitmap(d);
    main.post(()->{
     if(isDestroyed())return;
@@ -283,7 +292,7 @@ public class Main extends Ui {
  }
  void menu(Catalog.Doc d){
   JSONObject m=info(d);
-  options(title(d),new String[]{"فتح باستخدام…","إضافة إلى الشاشة الرئيسية","تعديل كود HTML","متصفح الصفحة  ·  "+method(mode(d)),"تخصيص الاسم والتصنيف والأيقونة",m.optBoolean("pin")?"إلغاء التثبيت في المكتبة":"تثبيت أعلى المكتبة","الخطوط والملفات المرتبطة","مكان الملف"},i->{
+  options(title(d),new String[]{"فتح باستخدام…","إضافة إلى الشاشة الرئيسية","تعديل كود HTML","متصفح الصفحة  ·  "+method(mode(d)),"تخصيص الاسم والتصنيف والأيقونة",m.optBoolean("pin")?"إلغاء التثبيت في المكتبة":"تثبيت أعلى المكتبة","الخطوط والملفات المرتبطة","مكان الملف","فتح مع الصور والخطوط"},i->{
    switch(i){
     case 0:open(d,"ask");break;
     case 1:pin(d);break;
@@ -292,6 +301,7 @@ public class Main extends Ui {
     case 4:customize(d);break;
     case 5:set(d,"pin",!m.optBoolean("pin"));render();break;
     case 6:inspect(d);break;
+    case 8:preview(d);break;
     case 7:show(dialog("مكان الملف").setMessage(library.labels.get(d.root)+"\n"+d.path+"\n\n"+(d.file==null?Uri.decode(d.uri.toString()):"نسخة مستوردة من الأرشيف")).setNegativeButton("إغلاق",null));break;
    }
   });
@@ -315,9 +325,21 @@ public class Main extends Ui {
    int n=s.getSelectedItemPosition();set(d,"icon",n<=0?"":artKeys[n-1]);render();
   }));
  }
+ void preview(Catalog.Doc d){
+  Catalog cat=library;
+  confirm("فتح نسخة مضمّنة","للمشروعات الموثوقة فقط. سيقرأ رواق ملفات CSS وJavaScript والصور والخطوط المشار إليها من نفس المجلد المختار أو الأرشيف، ويمرّر نسخة مؤقتة إلى المتصفح. قد تختلف بيانات المتصفح عن الأصل.","فتح النسخة",()->{
+   toast("جارٍ تجهيز الصفحة…");
+   analysis.execute(()->{
+    try{
+     Catalog.Doc copy=Portable.preview(cat,d,getCacheDir());
+     main.post(()->{if(!isDestroyed()&&!isFinishing()&&hasWindowFocus())open(copy,mode(d));else if(!isDestroyed()&&!isFinishing())confirm("النسخة جاهزة","فتح النسخة في المتصفح؟","فتح",()->open(copy,mode(d)));});
+    }catch(Exception e){toast("تعذّر تضمين المرفقات. اختر مجلد المشروع أو ملف ZIP وتحقّق من حجم الملفات ومساراتها.");}
+   });
+  });
+ }
  void inspect(Catalog.Doc d){
   Catalog c=library;
-  work(()->{
+  analysis.execute(()->{try{
    JSONObject report=c.inspectFonts(d);JSONArray missing=c.check(d),families=report.getJSONArray("names");
    StringBuilder text=new StringBuilder("الخطوط المذكورة في الكود\n");
    if(families.length()==0)text.append("لم يظهر اسم خط محدد");
@@ -325,17 +347,18 @@ public class Main extends Ui {
    text.append("\nملفات لم يجدها رواق في المجلد المختار\n");
    if(missing.length()==0)text.append("لا توجد مراجع مفقودة ظاهرة");
    for(int i=0;i<missing.length();i++)text.append(missing.optString(i)).append("\n");
-   text.append("\n\nالفحص تقديري. قد يقيّد المتصفح الوصول إلى الملفات المجاورة. يمكنك تضمين خط من محرّر الكود.");
+   text.append("\n\nالفحص تقديري ومحدود الحجم. إذا لم تظهر المرفقات في المتصفح، اختر «فتح مع الصور والخطوط».");
    main.post(()->show(dialog("فحص الصفحة").setMessage(text).setNegativeButton("إغلاق",null)));
-  },"تعذر فحص الملف");
+  }catch(Exception e){toast("تعذر فحص الملف");}});
  }
  void settings(){
-  options("رواق الـHTML  ·  "+version(),new String[]{"المتصفح  ·  "+method(mode(null)),"إدارة الملفات والمجلدات","مكتبة الخطوط","المظهر","تصدير إعدادات المكتبة","استعادة الإعدادات"},i->{
+  options("رواق الـHTML  ·  "+version(),new String[]{"المتصفح  ·  "+method(mode(null)),"إدارة الملفات والمجلدات","مكتبة الخطوط","المظهر","تصدير إعدادات المكتبة","استعادة الإعدادات","التحقق من وجود تحديثات"},i->{
    switch(i){
     case 0:choose(null);break;
     case 1:sources(true);break;
     case 2:fontList(null);break;
     case 3:options("المظهر",new String[]{"حسب الهاتف","داكن","فاتح"},k->{put(cfg,"theme",new String[]{"auto","dark","light"}[k]);save(cfg);recreate();});break;
+    case 6:Updates.check(true);break;
     case 4:pick(4);break;
     case 5:confirm("استعادة الإعدادات","سيتم استبدال تفضيلات العرض والتصنيفات والمفضلة بالإعدادات المحفوظة.","اختيار ملف",()->pick(5));break;
    }
@@ -372,10 +395,14 @@ public class Main extends Ui {
   roots.put(r);prefs.edit().putString("roots",roots.toString()).apply();
  }
  @Override protected void onActivityResult(int req,int res,Intent data){
-  super.onActivityResult(req,res,data);if(req==70||res!=RESULT_OK||data==null)return;
+  super.onActivityResult(req,res,data);
+  if(req==Updates.PERMISSION)return;
+  if(req==70||res!=RESULT_OK||data==null)return;
   work(()->{
+   int failures=0;
    for(Uri u:uris(data)){
-    if(u==null||!"content".equals(u.getScheme()))continue;
+    try{
+    if(u==null||!"content".equals(u.getScheme()))throw new IOException();
     if(req==4){
      try(OutputStream out=getContentResolver().openOutputStream(u,"wt")){out.write(new JSONObject().put("riwaq",1).put("config",config()).toString().getBytes("UTF-8"));}
      toast("تم تصدير الإعدادات");return;
@@ -391,6 +418,7 @@ public class Main extends Ui {
     else try(Cursor c=getContentResolver().query(u,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
      if(c==null||!c.moveToFirst())throw new IOException();label=c.getString(0);
     }
+    if(label==null||label.trim().isEmpty()){if(req==2)throw new IOException();label="الرئيسي";}
     if(req==3){
      File stage=new File(getFilesDir(),"imports/stage-"+UUID.randomUUID());
      java.security.MessageDigest md=java.security.MessageDigest.getInstance("SHA-256");
@@ -406,7 +434,12 @@ public class Main extends Ui {
     }
     r.put("label",label.isEmpty()?"الرئيسي":label).put("id",key);
     main.post(()->addRoot(r));
+    }catch(Exception failure){
+     if(req==4||req==5)throw failure;
+     failures++;
+    }
    }
+   if(failures>0)toast("تعذّرت إضافة "+failures+" من العناصر المحددة.");
    main.post(()->{filter="";tab=0;search.setText("");refresh(true);});
   },"تعذر الوصول إلى الملف. أعد اختياره من مدير الملفات.");
  }

@@ -7,6 +7,7 @@ import java.util.*;
 
 final class CodeFile {
  static final int MAX=6*1024*1024;
+ static final int EDIT=1024*1024;
  final byte[] raw;
  final Charset encoding;
  final int bom;
@@ -30,10 +31,11 @@ final class CodeFile {
   byte[] bytes=Arrays.copyOf(raw,b.remaining()+bom);
   b.get(bytes,bom,b.remaining());return bytes;
  }
- static byte[] read(InputStream stream)throws IOException{
+ static byte[] read(InputStream stream)throws IOException{return read(stream,MAX);}
+ static byte[] read(InputStream stream,int max)throws IOException{
   try(InputStream in=stream;ByteArrayOutputStream buf=new ByteArrayOutputStream()){
    byte[] b=new byte[16384];int n;
-   while((n=in.read(b))!=-1){if(buf.size()+n>MAX)throw new IOException();buf.write(b,0,n);}
+   while((n=in.read(b))!=-1){if(buf.size()+n>max)throw new IOException();buf.write(b,0,n);}
    return buf.toByteArray();
   }
  }
